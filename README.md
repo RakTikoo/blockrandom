@@ -32,6 +32,9 @@ of the product.
 (Python 3.10+, no dependencies, runs offline). Details under
 [Install](#install).
 
+
+![blockrandom terminal demo](docs/demo.gif)
+
 ## Demo
 
 ```console
