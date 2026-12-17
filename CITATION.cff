@@ -3,8 +3,8 @@ message: "If you use this software, please cite it as below."
 authors:
   - name: RakTikoo
 title: "blockrandom: seeded permuted-block randomization lists for small clinical trials"
-version: 0.1.0
-date-released: 2026-11-17
+version: 0.1.1
+date-released: 2026-12-17
 license: MIT
 url: "https://github.com/RakTikoo/blockrandom"
 repository-code: "https://github.com/RakTikoo/blockrandom"

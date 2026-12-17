@@ -120,14 +120,14 @@ Or install the wheel straight from this repo's release assets (no package
 registry involved):
 
 ```sh
-pip install https://github.com/RakTikoo/blockrandom/releases/download/v0.1.0/blockrandom-0.1.0-py3-none-any.whl
+pip install https://github.com/RakTikoo/blockrandom/releases/download/v0.1.1/blockrandom-0.1.1-py3-none-any.whl
 ```
 
 Or install from the git repo with pipx or uv:
 
 ```sh
-pipx install git+https://github.com/RakTikoo/blockrandom.git@v0.1.0
-uv tool install --from git+https://github.com/RakTikoo/blockrandom.git@v0.1.0 blockrandom
+pipx install git+https://github.com/RakTikoo/blockrandom.git@v0.1.1
+uv tool install --from git+https://github.com/RakTikoo/blockrandom.git@v0.1.1 blockrandom
 ```
 
 With Homebrew (macOS/Linux):

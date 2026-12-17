@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "blockrandom"
-version = "0.1.0"
+version = "0.1.1"
 description = "Seeded permuted-block randomization lists for small clinical trials -- reproducible, stratified, with a sealed list and an audit log."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,6 +26,8 @@ blockrandom = "blockrandom.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/RakTikoo/blockrandom"
+Repository = "https://github.com/RakTikoo/blockrandom"
+Issues = "https://github.com/RakTikoo/blockrandom/issues"
 
 [tool.setuptools]
 packages = ["blockrandom"]

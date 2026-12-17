@@ -514,7 +514,7 @@ def build_methods_paragraph(plan, seed_hash, trial_name=None):
     try:
         from . import __version__ as _version
     except Exception:  # pragma: no cover - core used outside the package
-        _version = "0.1.0"
+        _version = "0.1.1"
     return (
         f"Participants were allocated between the arms ({arms_text}) "
         f"in a {_ratio_text(plan.ratio)} ratio using permuted-block "
