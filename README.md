@@ -144,6 +144,13 @@ scoop bucket add RakTikoo https://github.com/RakTikoo/scoop-bucket
 scoop install blockrandom
 ```
 
+With Nix (this repo is a flake):
+
+```sh
+nix run github:RakTikoo/blockrandom
+nix profile install github:RakTikoo/blockrandom
+```
+
 **For agent users:** this repository ships a `SKILL.md` for AI agents. Install it with `npx skills add RakTikoo/blockrandom`.
 
 ## Usage
