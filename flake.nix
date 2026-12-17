@@ -53,7 +53,7 @@
       apps = forAllSystems (system: {
         default = {
           type = "app";
-          program = nixpkgs.lib.getExe self.packages.${system}.default;
+          program = "${self.packages.${system}.default}/bin/blockrandom";
           meta = {
             description = "Seeded permuted-block randomization lists for small clinical trials, with a sealed list and an audit log";
           };
