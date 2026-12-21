@@ -28,7 +28,7 @@ audit log, and a ready-to-paste methods paragraph. If you do not state
 a seed, `blockrandom` refuses and tells you why. That refusal is part
 of the product.
 
-**Quick install:** `pip install git+https://github.com/RakTikoo/blockrandom`
+**Quick install:** `pip install blockrandom`
 (Python 3.10+, no dependencies, runs offline). Details under
 [Install](#install).
 
@@ -110,8 +110,10 @@ the seed's SHA-256 hash is written to the outputs.
 ## Install
 
 ```console
-$ pip install git+https://github.com/RakTikoo/blockrandom
+$ pip install blockrandom
 ```
+
+From source: `pip install git+https://github.com/RakTikoo/blockrandom`
 
 Requires Python ≥ 3.10. **Standard library only** — no dependencies.
 Everything runs offline.

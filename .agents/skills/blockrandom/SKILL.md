@@ -18,8 +18,10 @@ a seed it refuses: an unseeded list cannot be reproduced (ICH E9 requires a repr
 ## Install
 
 ```bash
-pip install git+https://github.com/RakTikoo/blockrandom
+pip install blockrandom
 ```
+
+From source: `pip install git+https://github.com/RakTikoo/blockrandom`
 
 This provides the `blockrandom` command; verify an install with `blockrandom check` (block balance
 and byte-for-byte regeneration, PASS/FAIL).
