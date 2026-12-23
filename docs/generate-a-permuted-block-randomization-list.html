@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to generate a seeded permuted-block randomization list — blockrandom by RakTikoo</title>
+<meta name="description" content="How to generate a stratified permuted-block randomization list with blockrandom by RakTikoo: state the arms, ratio, block sizes, strata and a seed, and get the full allocation list, a sealed list, an audit log and a methods paragraph. Worked example with real output.">
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.55; color: #1a1a1a; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.7rem; line-height: 1.25; }
+  h2 { font-size: 1.2rem; margin-top: 2rem; }
+  code { background: #f0f0f0; padding: 0.1em 0.3em; border-radius: 3px; font-size: 0.92em; }
+  pre { background: #f6f6f6; padding: 0.8rem 1rem; border-radius: 6px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; margin: 1rem 0; }
+  th, td { border: 1px solid #ccc; padding: 0.35rem 0.7rem; text-align: left; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; }
+  a { color: #0b5cad; }
+</style>
+</head>
+<body>
+
+<h1>How to generate a seeded permuted-block randomization list</h1>
+
+<p>A randomization schedule should be regenerable, exactly, from a
+recorded seed — that is a stated expectation of ICH E9, and it is
+what an unseeded spreadsheet <code>RAND()</code> column can never
+give you. This page is the procedure with
+<a href="https://github.com/RakTikoo/blockrandom">blockrandom by
+RakTikoo</a> as the worked example: state the arms, the ratio, the
+block sizes, the strata and a seed, and get back the full allocation
+list, a sealed list for enrolment, one file per stratum, an audit
+log, and a ready-to-paste methods paragraph. blockrandom is a
+research / educational tool, not a medical device; it generates
+allocation lists only and gives no diagnosis, staging, or treatment
+advice.</p>
+
+<h2>1. Install blockrandom</h2>
+
+<pre><code>pip install blockrandom</code></pre>
+
+<p>(Python 3.10+, standard library only, runs offline. From source:
+<code>pip install git+https://github.com/RakTikoo/blockrandom</code>.)</p>
+
+<p>Verify the install with the built-in property check:</p>
+
+<pre><code>$ blockrandom check
+blockrandom check -- built-in property check
+  design  : arms A,B, ratio 1:1, blocks 4,6, strata site=North,South, 24 allocations per stratum
+  total   : 48 allocations (expected 48)
+  balance : every completed block holds A and B in exactly equal numbers -- PASS
+  repeat  : same seed regenerates the list byte-for-byte -- PASS
+  result  : PASS</code></pre>
+
+<h2>2. Generate the list</h2>
+
+<pre><code>$ blockrandom generate --trial-name "Example trial" \
+      --arms Treatment,Control --ratio 1:1 --blocks 4,6,8 \
+      --n-per-stratum 40 --strata "site=North,South" \
+      --seed-file examples/seed.txt --out-dir examples/example-output \
+      --generated-at 2026-01-01T00:00:00Z
+generated 80 allocations in examples/example-output
+  arms        : Treatment, Control (ratio 1:1)
+  block sizes : 4, 6, 8 (drawn at random per block)
+  strata      : 2 list(s) x 40 allocations
+  seed        : SHA-256 88c7bd18e04fa9108979f5501644f557433abbb28a337fe72943e7967f34caf5 (the seed itself is not written anywhere)
+  outputs     : allocation.csv, sealed.csv, per_stratum/ (2 file(s)), audit.log, methods.txt</code></pre>
+
+<p>The required inputs are never guessed: <code>--ratio</code> (one
+positive whole number per arm — unequal allocation works, e.g.
+<code>--ratio 2:1</code>), <code>--blocks</code> (every block size
+must be a multiple of the ratio sum, because every completed block
+must hold the ratio exactly; the tool refuses a size that cannot),
+and the seed, given exactly one way — <code>--seed TEXT</code> or
+<code>--seed-file FILE</code>. The file form keeps the seed out of
+shell history. Give at least two block sizes for a real trial: with
+one fixed size, the last allocations in each block become
+predictable (a single size is accepted with a warning in the summary
+and audit.log).</p>
+
+<p>The demo above pins <code>--generated-at 2026-01-01T00:00:00Z</code>,
+so its audit log is reproducible too. The demo seed in
+<code>examples/seed.txt</code> is published on purpose — <strong>never
+use it, or any seed you have shared, for a real trial.</strong></p>
+
+<h2>3. Read the outputs</h2>
+
+<p>The full list (<code>allocation.csv</code>, the statistician's
+copy) starts:</p>
+
+<pre><code>allocation_id,stratum,sequence_position,block_number,block_size,position_in_block,block_complete,allocation
+001-001,site=North,1,1,6,1,true,Control
+001-002,site=North,2,1,6,2,true,Treatment
+001-003,site=North,3,1,6,3,true,Control
+001-004,site=North,4,1,6,4,true,Treatment
+001-005,site=North,5,1,6,5,true,Control
+001-006,site=North,6,1,6,6,true,Treatment
+001-007,site=North,7,2,4,1,true,Control
+...</code></pre>
+
+<p>The sealed list (<code>sealed.csv</code>, the enrolment copy) is
+deliberately thinner — no block information at all:</p>
+
+<pre><code>allocation_id,stratum,sequence_position,allocation
+001-001,site=North,1,Control
+001-002,site=North,2,Treatment
+001-003,site=North,3,Control
+...</code></pre>
+
+<p>And <code>methods.txt</code> is a paragraph you can paste into a
+protocol or paper (shown wrapped here, as in the README):</p>
+
+<blockquote>
+<p>Participants were allocated between the arms (Treatment, Control)
+in a 1:1 ratio using permuted-block randomization for the trial
+"Example trial". Randomization was stratified by site (North,
+South), giving 2 stratum list(s) of 40 allocations each, and a
+separate allocation sequence was generated for each stratum. Within
+each block the arms appeared in exactly the allocation ratio, in a
+randomly permuted order. Block sizes of 4, 6, 8 were drawn at random
+for each block, so that the block size — and therefore the
+allocations remaining in a block — could not be predicted from the
+allocations already revealed. …</p>
+</blockquote>
+
+<p>If the requested length for a stratum is not an exact sum of whole
+blocks, the final block is truncated to reach it. A truncated block
+does <strong>not</strong> hold the ratio exactly; it is flagged
+(<code>block_complete=false</code> in the full list), named in the
+audit log, and mentioned in the methods paragraph — never hidden.</p>
+
+<h2>4. Forget the seed, and it refuses</h2>
+
+<pre><code>$ blockrandom generate --arms A,B --ratio 1:1 --blocks 4,6 \
+      --n-per-stratum 20
+error: a seed is required, and blockrandom refuses to invent one.
+An unseeded list cannot be reproduced, and a randomization schedule
+must be reproducible (ICH E9). Give --seed TEXT or --seed-file FILE
+with a long, random seed that the trial statistician keeps. Only
+the seed's SHA-256 hash is written to the outputs.</code></pre>
+
+<h2>Honest limits</h2>
+
+<p>blockrandom generates lists only: it does not judge whether
+randomization, a ratio or a stratification is appropriate for any
+trial, and it produces no medical output of any kind. The sealed
+list removes the block structure, but allocation concealment in a
+real trial is a process, not a file format. The full limits list is
+on the <a href="index.html">index page</a> and in the
+<a href="https://github.com/RakTikoo/blockrandom">repository</a>; the
+test numbers behind this page are on the
+<a href="numbers.html">measured results</a> page.</p>
+
+<footer>
+  <p><a href="https://github.com/RakTikoo/blockrandom">blockrandom by RakTikoo</a> — free and open source (MIT)</p>
+</footer>
+
+</body>
+</html>

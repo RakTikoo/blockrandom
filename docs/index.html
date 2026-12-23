@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do I make a randomization list for a small trial that I can reproduce and audit later? — blockrandom by RakTikoo</title>
+<meta name="description" content="A small trial needs a randomization list before the first participant is enrolled — but a spreadsheet RAND() column is unseeded, and therefore impossible to reproduce or audit afterwards. blockrandom generates seeded permuted-block randomization lists, stratified, with a sealed list and an audit log.">
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.55; color: #1a1a1a; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.7rem; line-height: 1.25; }
+  h2 { font-size: 1.2rem; margin-top: 2rem; }
+  code { background: #f0f0f0; padding: 0.1em 0.3em; border-radius: 3px; font-size: 0.92em; }
+  pre { background: #f6f6f6; padding: 0.8rem 1rem; border-radius: 6px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; margin: 1rem 0; }
+  th, td { border: 1px solid #ccc; padding: 0.35rem 0.7rem; text-align: left; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; }
+  a { color: #0b5cad; }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "blockrandom by RakTikoo",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Windows, macOS, Linux",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "sameAs": "https://github.com/RakTikoo/blockrandom"
+}
+</script>
+</head>
+<body>
+
+<h1>How do I make a trial randomization list I can reproduce and audit later?</h1>
+
+<p><strong>A small trial needs a randomization list before the first
+participant is enrolled. Today that usually means a paid web service
+(free tiers typically stop at 50 randomisations, or charge per trial
+once stratification is needed) or a spreadsheet <code>RAND()</code>
+column — which is unseeded, and therefore impossible to reproduce or
+audit afterwards.</strong> Reproducibility of the randomization
+schedule is a stated expectation (ICH E9), so the list should be
+regenerable, exactly, from a recorded seed.</p>
+
+<p><a href="https://github.com/RakTikoo/blockrandom">blockrandom</a>
+is the offline, free version: state the arms, the ratio, the block
+sizes, the strata and a seed, and it writes the full allocation list,
+a sealed list for enrolment, one file per stratum, an audit log, and
+a ready-to-paste methods paragraph. If you do not state a seed,
+blockrandom refuses and tells you why. That refusal is part of the
+product.</p>
+
+<blockquote>
+<p><strong>Research / educational tool. Not a medical device.</strong>
+blockrandom only generates allocation lists — a published, standard
+trial-design artefact. It gives no diagnosis, no staging, and no dose
+or treatment advice, and it does not decide whether randomization, a
+given ratio, or a given stratification is appropriate for any trial.
+Verify any list before clinical use, and have the design reviewed
+under your trial's protocol and governance.</p>
+</blockquote>
+
+<h2>What it writes</h2>
+
+<table>
+  <tr><th>File</th><th>What it is</th></tr>
+  <tr><td><code>allocation.csv</code></td><td>The full list, for the statistician: id, stratum, sequence position, block number, block size drawn, position in block, whether the block is complete, allocation.</td></tr>
+  <tr><td><code>sealed.csv</code></td><td>The sealed list, for enrolment: <strong>only</strong> id, stratum, sequence position and allocation — no block number, block size or position in a block, no seed and no seed hash, so the block structure cannot be inferred from it.</td></tr>
+  <tr><td><code>per_stratum/&lt;stratum&gt;.csv</code></td><td>The full list split into one file per stratum, same columns as <code>allocation.csv</code>.</td></tr>
+  <tr><td><code>audit.log</code></td><td>Tool and Python versions, generation timestamp, every design parameter, the number of strata and allocations, the seed's SHA-256 hash (never the seed), the SHA-256 of every other output file, and a note if any final block was truncated.</td></tr>
+  <tr><td><code>methods.txt</code></td><td>A ready-to-paste methods paragraph describing exactly this design. It also states a single-block-size design's predictability limitation when one applies.</td></tr>
+</table>
+
+<p>Within each stratum the sequence is built block by block: a block
+size is drawn at random from the declared set, the block is filled
+with the arms in exactly the declared ratio, and the order inside the
+block is permuted at random. Balance is therefore exact at the end of
+every completed block, not just on average. Each stratum's random
+stream is seeded independently, from SHA-256(seed ‖ stratum label),
+so adding or removing other strata does not change a stratum's
+sequence. <strong>The same seed and the same parameters reproduce
+<code>allocation.csv</code>, <code>sealed.csv</code>, the per-stratum
+files and <code>methods.txt</code> byte-for-byte</strong> (and
+<code>audit.log</code> too, if you pin <code>--generated-at</code>).</p>
+
+<h2>Install</h2>
+
+<pre><code>pip install blockrandom</code></pre>
+
+<p>Requires Python ≥ 3.10. Standard library only — no dependencies.
+Everything runs offline. Other routes — from source, a release
+wheel, pipx, uv, Homebrew, Scoop, Nix — are in the
+<a href="https://github.com/RakTikoo/blockrandom">repository</a>.</p>
+
+<p>Verify the install with the built-in property check:</p>
+
+<pre><code>$ blockrandom check
+blockrandom check -- built-in property check
+  design  : arms A,B, ratio 1:1, blocks 4,6, strata site=North,South, 24 allocations per stratum
+  total   : 48 allocations (expected 48)
+  balance : every completed block holds A and B in exactly equal numbers -- PASS
+  repeat  : same seed regenerates the list byte-for-byte -- PASS
+  result  : PASS</code></pre>
+
+<h2>Guides</h2>
+
+<ul>
+  <li><a href="generate-a-permuted-block-randomization-list.html">How to generate a seeded permuted-block randomization list</a> — the full demo run, what the full and sealed lists look like, and the refusal you get when the seed is missing, with the real output.</li>
+  <li><a href="numbers.html">Measured results</a> — the test count, the design caps, and the version, taken from the repository README.</li>
+</ul>
+
+<h2>What this is not</h2>
+
+<p>Stated plainly, blockrandom does <strong>not</strong>:</p>
+
+<ul>
+  <li><strong>Design your trial.</strong> A list is not a trial design. The tool does not judge whether randomization is appropriate, whether the ratio or strata are sensible, or whether the sample size is adequate. It caps strata at 1,000 combinations, allocations at 100,000 per stratum and block sizes at 100,000, but it will happily generate a badly designed list exactly as specified. Design review belongs to the protocol process.</li>
+  <li><strong>Provide allocation concealment by itself.</strong> Concealment is a process, not a file format. The sealed list removes the block structure, but concealment in a real trial also depends on who holds which file, when allocations are revealed, and how enrolment is run. Keep the full list and the audit log away from anyone enrolling participants.</li>
+  <li><strong>Make blocks unpredictable in principle.</strong> Permuted blocks are predictable at a block's end if the block size is known or guessed — random block sizes reduce this; they do not eliminate it, and a single block size leaves it fully in place (the methods paragraph says so when you use one).</li>
+  <li><strong>Handle blinding, enrolment or participant data.</strong> The tool generates lists only. It takes no input about any participant and produces no medical output of any kind.</li>
+  <li><strong>Protect a weak seed.</strong> The raw seed is never written to any output — only its SHA-256 hash — but if the seed is short or guessable, the hash can be brute-forced and the whole list predicted. Use a long random seed and treat the audit log as confidential for a real trial.</li>
+</ul>
+
+<p>The full limits list is in the
+<a href="https://github.com/RakTikoo/blockrandom">repository README</a>.</p>
+
+<footer>
+  <p><a href="https://github.com/RakTikoo/blockrandom">blockrandom by RakTikoo</a> — free and open source (MIT)</p>
+</footer>
+
+</body>
+</html>
