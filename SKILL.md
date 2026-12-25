@@ -23,8 +23,8 @@ pip install blockrandom
 
 From source: `pip install git+https://github.com/RakTikoo/blockrandom`
 
-This provides the `blockrandom` command; verify an install with `blockrandom check` (block balance
-and byte-for-byte regeneration, PASS/FAIL).
+This provides the `blockrandom` command; verify an install with `blockrandom check` (block balance,
+byte-for-byte regeneration and design warnings, PASS/FAIL).
 
 ## Run
 

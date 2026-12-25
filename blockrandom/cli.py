@@ -8,7 +8,8 @@ Subcommands:
                        [--out-dir DIR] [--trial-name NAME]
                        [--generated-at ISO-TIMESTAMP]
   blockrandom check   -- verify the generator's properties on a small
-                         built-in design (balance + reproducibility)
+                         built-in design (balance, reproducibility, and
+                         design warnings)
 
 The seed has NO default on purpose. If it is missing the tool refuses,
 explains why, and exits: an unseeded list cannot be reproduced, and
@@ -219,8 +220,81 @@ def cmd_generate(args):
     return 0
 
 
+def _audit_warnings(plan):
+    """Return the warning messages emitted in the audit log for `plan`."""
+    audit = core.build_audit_log(
+        plan,
+        core.seed_sha256("blockrandom-check-seed"),
+        "flag",
+        "2026-01-01T00:00:00Z",
+        platform.python_version(),
+        __version__,
+        {},
+    )
+    prefix = "WARNING  : "
+    return [line[len(prefix):] for line in audit.splitlines()
+            if line.startswith(prefix)]
+
+
+def _check_design_warnings():
+    """Verify each design warning fires on a flawed design and none on a sound one."""
+    arms = ["A", "B"]
+    ratio = [1, 1]
+    factors, labels = core.parse_strata("site=North,South")
+
+    details = []
+    failures = []
+
+    short_plan = core.generate_plan(
+        "blockrandom-check-seed", arms, ratio, [4, 6], 2, factors, labels)
+    short_match = next(
+        (w for w in core.design_warnings(short_plan)
+         if "fewer than one full block" in w),
+        None)
+    if short_match:
+        details.append(("short stratum", short_match))
+    else:
+        failures.append(
+            "expected 'fewer than one full block' warning for undersized stratum")
+
+    small_plan = core.generate_plan(
+        "blockrandom-check-seed", arms, ratio, [2, 4], 1, factors, labels)
+    small_match = next(
+        (w for w in core.design_warnings(small_plan)
+         if "twice the number of strata" in w),
+        None)
+    if small_match:
+        details.append(("small sample", small_match))
+    else:
+        failures.append(
+            "expected 'twice the number of strata' warning for small sample size")
+
+    single_plan = core.generate_plan(
+        "blockrandom-check-seed", arms, ratio, [4], 20, factors, labels)
+    single_match = next(
+        (w for w in _audit_warnings(single_plan) if "predictable" in w),
+        None)
+    if single_match:
+        details.append(("single block", single_match))
+    else:
+        failures.append(
+            "expected single-block-size 'predictable' warning")
+
+    sound_plan = core.generate_plan(
+        "blockrandom-check-seed", arms, ratio, [4, 6], 20, factors, labels)
+    sound_warnings = core.design_warnings(sound_plan) + _audit_warnings(sound_plan)
+    if not sound_warnings:
+        details.append(
+            ("sound design", "no warnings (2 strata x 20 allocations, blocks 4, 6)"))
+    else:
+        failures.append(
+            f"unexpected warning on sound design: {sound_warnings[0]}")
+
+    return not failures, details, failures
+
+
 def cmd_check(_args):
-    """Built-in property check: balance and reproducibility, small design."""
+    """Built-in property check: balance, reproducibility, and design warnings."""
     arms = ["A", "B"]
     ratio = [1, 1]
     blocks = [4, 6]
@@ -243,7 +317,8 @@ def cmd_check(_args):
                 counts = Counter(r.allocation for r in block_rows)
                 if counts["A"] != counts["B"]:
                     balanced = False
-    ok = reproducible and balanced and plan1.total == 48
+    warnings_ok, warning_details, warning_failures = _check_design_warnings()
+    ok = reproducible and balanced and plan1.total == 48 and warnings_ok
     print("blockrandom check -- built-in property check")
     print("  design  : arms A,B, ratio 1:1, blocks 4,6, strata "
           "site=North,South, 24 allocations per stratum")
@@ -252,6 +327,15 @@ def cmd_check(_args):
           f"exactly equal numbers -- {'PASS' if balanced else 'FAIL'}")
     print(f"  repeat  : same seed regenerates the list byte-for-byte "
           f"-- {'PASS' if reproducible else 'FAIL'}")
+    if warnings_ok:
+        print("  warnings: design warnings verified "
+              "(3 triggered, 0 on sound design) -- PASS")
+        for label, message in warning_details:
+            print(f"    {label:<13}: {message}")
+    else:
+        reason = "; ".join(warning_failures)
+        print(f"  warnings: {reason} -- FAIL")
+        print(f"error: design warning check failed: {reason}", file=sys.stderr)
     print(f"  result  : {'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
 
