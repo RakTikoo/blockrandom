@@ -229,6 +229,54 @@ class BlockSizeTests(unittest.TestCase):
             self.assertNotIn("predictable", audit)            
 
 
+class DesignWarningTests(unittest.TestCase):
+    def test_stratum_shorter_than_one_block_warns_in_summary_and_audit_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            proc = run_cli(
+                "generate", "--arms", "A,B", "--ratio", "1:1",
+                "--blocks", "4,6,8", "--n-per-stratum", "3",
+                "--strata", "site=North,South",
+                "--seed", SEED, "--out-dir", str(out))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("fewer than one full block", proc.stdout)
+            self.assertIn("site=North", proc.stdout)
+            self.assertIn("site=South", proc.stdout)
+            audit = (out / "audit.log").read_text()
+            self.assertIn("fewer than one full block", audit)
+
+    def test_too_many_strata_for_sample_size_warns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            proc = run_cli(
+                "generate", "--arms", "A,B", "--ratio", "1:1",
+                "--blocks", "2,4", "--n-per-stratum", "1",
+                "--strata", "site=A,B,C;sex=F,M",
+                "--seed", SEED, "--out-dir", str(out))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("twice the number of strata", proc.stdout)
+            audit = (out / "audit.log").read_text()
+            self.assertIn("twice the number of strata", audit)
+
+    def test_warned_run_generates_the_same_list_as_the_parameters(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            proc = run_cli(
+                "generate", "--arms", "A,B", "--ratio", "1:1",
+                "--blocks", "4,6,8", "--n-per-stratum", "3",
+                "--strata", "site=North,South",
+                "--seed", SEED, "--out-dir", str(out))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            from_file = (out / "allocation.csv").read_text()
+        arms = core.parse_arms("A,B")
+        ratio = core.parse_ratio("1:1", len(arms))
+        blocks = core.parse_blocks("4,6,8", ratio)
+        factors, labels = core.parse_strata("site=North,South")
+        plan = core.generate_plan(SEED, arms, ratio, blocks, 3,
+                                  factors, labels)
+        self.assertEqual(from_file, core.render_allocation_csv(plan))
+
+
 class StratificationTests(unittest.TestCase):
     def test_total_counts_match_plan(self):
         plan = make_plan(n=30, strata_text="site=North,South;sex=F,M")

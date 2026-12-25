@@ -372,6 +372,33 @@ def generate_stratum(seed, stratum_index, stratum_label, arms, ratio,
     return rows
 
 
+def design_warnings(plan):
+    """Design checks that are reported but never change the list.
+
+    The README's Honest limits promise is that a badly designed list is
+    still generated exactly as specified. These warnings name the two
+    common cases without refusing the run: a stratum too short to hold
+    one full block, and a sample size smaller than twice the number of
+    strata combinations.
+    """
+    warnings = []
+    smallest_block = min(plan.block_sizes)
+    for label in plan.strata_labels:
+        if plan.n_per_stratum < smallest_block:
+            warnings.append(
+                f"stratum {label!r} has {plan.n_per_stratum} "
+                f"allocation(s), fewer than one full block (the "
+                f"smallest declared block size is {smallest_block}); "
+                "every block in it will be truncated.")
+    strata_count = len(plan.strata_labels)
+    if plan.total < 2 * strata_count:
+        warnings.append(
+            f"total allocations ({plan.total}) are fewer than twice the "
+            f"number of strata combinations ({strata_count}); the strata "
+            "may be too many for the sample size.")
+    return warnings
+
+
 def generate_plan(seed, arms, ratio, block_sizes, n_per_stratum,
                   factors, strata_labels):
     """Generate the full plan: every stratum, in declared order."""
@@ -565,6 +592,8 @@ def build_audit_log(plan, seed_hash, seed_source, generated_at,
     if len(plan.block_sizes) == 1:
         lines.append(
             "WARNING  : A single block size makes the end of each block predictable and at least two sizes are recommended for a real trial.")
+    for message in design_warnings(plan):
+        lines.append(f"WARNING  : {message}")
     if truncated:
         lines.append(
             "truncated_final_blocks: " + ", ".join(truncated) +

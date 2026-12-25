@@ -284,6 +284,14 @@ How, and the limits:
   stratum and block sizes at 100,000, but it will happily generate a
   badly designed list exactly as specified. Design review belongs to
   the protocol process.
+- **Design warnings are advisory.** Two common design mistakes are
+  reported on the console and in the audit log, so they stay with the
+  trial record: a stratum with fewer allocations than the smallest
+  declared block size (every block there will be truncated), and a
+  total allocation count below twice the number of strata
+  combinations (the strata may be too many for the sample size). A
+  warning never stops the run and never changes the list; the same
+  seed gives the same list with or without it.
 - **Allocation concealment is a process, not a file format.** The
   sealed list removes the block structure, but concealment in a real
   trial also depends on who holds which file, when allocations are
