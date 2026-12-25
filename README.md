@@ -317,7 +317,7 @@ How, and the limits:
 $ python3 run_tests.py
 ```
 
-40 tests (stdlib `unittest`): exact balance in every completed block
+43 tests (stdlib `unittest`): exact balance in every completed block
 for equal, unequal and three-arm ratios across several seeds;
 byte-for-byte reproducibility through the CLI (including the audit log
 under a pinned timestamp, and seed-file ≡ seed-flag equivalence);
@@ -325,7 +325,9 @@ different seeds diverging; block sizes drawn only from the declared
 set; per-stratum totals; stratum independence (a stratum's sequence is
 unchanged by the presence of other strata); the sealed list's exact
 header and the absence of block or seed material in every output; the
-methods paragraph's required statements; and adversarial inputs
+methods paragraph's required statements; the design warnings for an
+undersized stratum and for too many strata for the sample size; and
+adversarial inputs
 (missing/both/empty seed sources, ratio–arm mismatch, a block size
 that cannot hold the ratio, duplicate arms, zero length, malformed
 strata, newline injection into the audit log via the trial name or
