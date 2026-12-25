@@ -204,6 +204,8 @@ def cmd_generate(args):
           "(drawn at random per block)")
     if len(block_sizes) == 1:
         print("  WARNING  : A single block size makes the end of each block predictable and at least two sizes are recommended for a real trial.")
+    for message in core.design_warnings(plan):
+        print(f"  WARNING  : {message}")
     print(f"  strata      : {len(strata_labels)} list(s) x "
           f"{n} allocations")
     print(f"  seed        : SHA-256 {seed_hash} "

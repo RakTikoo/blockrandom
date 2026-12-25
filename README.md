@@ -284,6 +284,14 @@ How, and the limits:
   stratum and block sizes at 100,000, but it will happily generate a
   badly designed list exactly as specified. Design review belongs to
   the protocol process.
+- **Design warnings are advisory.** Two common design mistakes are
+  reported on the console and in the audit log, so they stay with the
+  trial record: a stratum with fewer allocations than the smallest
+  declared block size (every block there will be truncated), and a
+  total allocation count below twice the number of strata
+  combinations (the strata may be too many for the sample size). A
+  warning never stops the run and never changes the list; the same
+  seed gives the same list with or without it.
 - **Allocation concealment is a process, not a file format.** The
   sealed list removes the block structure, but concealment in a real
   trial also depends on who holds which file, when allocations are
@@ -309,7 +317,7 @@ How, and the limits:
 $ python3 run_tests.py
 ```
 
-40 tests (stdlib `unittest`): exact balance in every completed block
+43 tests (stdlib `unittest`): exact balance in every completed block
 for equal, unequal and three-arm ratios across several seeds;
 byte-for-byte reproducibility through the CLI (including the audit log
 under a pinned timestamp, and seed-file ≡ seed-flag equivalence);
@@ -317,7 +325,9 @@ different seeds diverging; block sizes drawn only from the declared
 set; per-stratum totals; stratum independence (a stratum's sequence is
 unchanged by the presence of other strata); the sealed list's exact
 header and the absence of block or seed material in every output; the
-methods paragraph's required statements; and adversarial inputs
+methods paragraph's required statements; the design warnings for an
+undersized stratum and for too many strata for the sample size; and
+adversarial inputs
 (missing/both/empty seed sources, ratio–arm mismatch, a block size
 that cannot hold the ratio, duplicate arms, zero length, malformed
 strata, newline injection into the audit log via the trial name or
