@@ -62,8 +62,10 @@ strata — one clean explanation, never a traceback.
   any trial. Verify any list before clinical use, and have the design reviewed under your trial's
   protocol and governance.
 - A list is not a trial design: caps on strata, allocations and block sizes exist, but the tool
-  will generate a badly designed list exactly as specified. Too many strata for the sample size is a
-  common, uncaught design error.
+  will generate a badly designed list exactly as specified. Two common cases are warned about on
+  the console and in the audit log: a stratum with fewer allocations than the smallest block size,
+  and a total allocation count below twice the number of strata combinations (too many strata for
+  the sample size). The warnings are advisory only: they never stop the run and never change the list.
 - Allocation concealment is a process, not a file format: the sealed list removes the block
   structure, but concealment also depends on who holds which file and how enrolment is run. Keep the
   full list and audit log away from anyone enrolling participants.
