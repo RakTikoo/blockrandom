@@ -15,7 +15,9 @@ Stratification", 2018; the reproducibility requirement is ICH E9's):
 Run:  python3 run_tests.py
 """
 
+import contextlib
 import hashlib
+import io
 import os
 import subprocess
 import sys
@@ -23,11 +25,12 @@ import tempfile
 import unittest
 from collections import Counter, defaultdict
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from blockrandom import core  # noqa: E402
+from blockrandom import cli, core  # noqa: E402
 
 SEED = "correct-horse-battery-staple-test-seed"
 
@@ -373,7 +376,71 @@ class CheckSubcommandTests(unittest.TestCase):
     def test_check_subcommand(self):
         proc = run_cli("check")
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("PASS", proc.stdout)
+        self.assertIn("balance : every completed block holds A and B in "
+                      "exactly equal numbers -- PASS", proc.stdout)
+        self.assertIn("repeat  : same seed regenerates the list byte-for-byte "
+                      "-- PASS", proc.stdout)
+        self.assertIn("warnings: design warnings verified", proc.stdout)
+        self.assertIn("fewer than one full block", proc.stdout)
+        self.assertIn("twice the number of strata", proc.stdout)
+        self.assertIn("predictable", proc.stdout)
+        self.assertIn("no warnings", proc.stdout)
+        self.assertIn("result  : PASS", proc.stdout)
+
+    def test_check_fails_when_a_design_warning_is_silenced(self):
+        real_warnings = core.design_warnings
+
+        def mute_short_stratum(plan):
+            return [w for w in real_warnings(plan)
+                    if "fewer than one full block" not in w]
+
+        out, err = io.StringIO(), io.StringIO()
+        with (mock.patch.object(core, "design_warnings", side_effect=mute_short_stratum),
+              contextlib.redirect_stdout(out),
+              contextlib.redirect_stderr(err)):
+            code = cli.cmd_check(None)
+        self.assertNotEqual(code, 0)
+        self.assertIn("FAIL", out.getvalue())
+        self.assertEqual(len(err.getvalue().strip().splitlines()), 1)
+        self.assertIn("fewer than one full block", err.getvalue())
+
+    def test_check_fails_when_single_block_warning_is_silenced(self):
+        real_audit = core.build_audit_log
+
+        def mute_single_block(*args, **kwargs):
+            text = real_audit(*args, **kwargs)
+            return "\n".join(
+                line for line in text.splitlines() if "predictable" not in line
+            ) + "\n"
+
+        out, err = io.StringIO(), io.StringIO()
+        with (mock.patch.object(core, "build_audit_log", side_effect=mute_single_block),
+              contextlib.redirect_stdout(out),
+              contextlib.redirect_stderr(err)):
+            code = cli.cmd_check(None)
+        self.assertNotEqual(code, 0)
+        self.assertIn("FAIL", out.getvalue())
+        self.assertEqual(len(err.getvalue().strip().splitlines()), 1)
+        self.assertIn("predictable", err.getvalue())
+
+    def test_check_fails_when_sound_design_triggers_warning(self):
+        real_warnings = core.design_warnings
+
+        def spurious_on_sound(plan):
+            warnings = real_warnings(plan)
+            if not warnings and len(plan.block_sizes) > 1:
+                return ["spurious warning"]
+            return warnings
+
+        out, err = io.StringIO(), io.StringIO()
+        with (mock.patch.object(core, "design_warnings", side_effect=spurious_on_sound),
+              contextlib.redirect_stdout(out),
+              contextlib.redirect_stderr(err)):
+            code = cli.cmd_check(None)
+        self.assertNotEqual(code, 0)
+        self.assertIn("FAIL", out.getvalue())
+        self.assertEqual(len(err.getvalue().strip().splitlines()), 1)
+        self.assertIn("spurious warning", err.getvalue())
 
 
 class ValidationTests(unittest.TestCase):

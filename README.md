@@ -209,6 +209,8 @@ blockrandom check
 
 ### Verify your install
 
+`blockrandom check` verifies block balance, byte-for-byte seed reproducibility, and the built-in design warnings (confirming each warning fires on a flawed design and none on a sound design):
+
 ```console
 $ blockrandom check
 blockrandom check -- built-in property check
@@ -216,6 +218,11 @@ blockrandom check -- built-in property check
   total   : 48 allocations (expected 48)
   balance : every completed block holds A and B in exactly equal numbers -- PASS
   repeat  : same seed regenerates the list byte-for-byte -- PASS
+  warnings: design warnings verified (3 triggered, 0 on sound design) -- PASS
+    short stratum: stratum 'site=North' has 2 allocation(s), fewer than one full block (the smallest declared block size is 4); every block in it will be truncated.
+    small sample : total allocations (2) are fewer than twice the number of strata combinations (2); the strata may be too many for the sample size.
+    single block : A single block size makes the end of each block predictable and at least two sizes are recommended for a real trial.
+    sound design : no warnings (2 strata x 20 allocations, blocks 4, 6)
   result  : PASS
 ```
 
@@ -317,7 +324,7 @@ How, and the limits:
 $ python3 run_tests.py
 ```
 
-43 tests (stdlib `unittest`): exact balance in every completed block
+46 tests (stdlib `unittest`): exact balance in every completed block
 for equal, unequal and three-arm ratios across several seeds;
 byte-for-byte reproducibility through the CLI (including the audit log
 under a pinned timestamp, and seed-file ≡ seed-flag equivalence);
