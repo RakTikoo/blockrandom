@@ -578,5 +578,95 @@ class ValidationTests(unittest.TestCase):
             hashlib.sha256(b"abc").hexdigest())
 
 
+class SealedPerStratumTests(unittest.TestCase):
+    """Per-stratum sealed files: sealed columns only, rows match sealed.csv."""
+
+    def _generate_demo(self, tmp):
+        out = Path(tmp) / "out"
+        proc = run_cli(
+            "generate", "--trial-name", "Example trial",
+            "--arms", "Treatment,Control", "--ratio", "1:1",
+            "--blocks", "4,6,8", "--n-per-stratum", "40",
+            "--strata", "site=North,South",
+            "--seed-file", str(ROOT / "examples" / "seed.txt"),
+            "--out-dir", str(out),
+            "--generated-at", "2026-01-01T00:00:00Z")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        return out, proc
+
+    def test_per_stratum_sealed_files_match_sealed_csv_row_for_row(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out, proc = self._generate_demo(tmp)
+            sealed_dir = out / "per_stratum_sealed"
+            names = sorted(p.name for p in sealed_dir.glob("*.csv"))
+            self.assertEqual(names, ["001-site-north.csv",
+                                     "002-site-south.csv"])
+            per_stratum_names = sorted(
+                p.name for p in (out / "per_stratum").glob("*.csv"))
+            self.assertEqual(names, per_stratum_names)
+            sealed_lines = (out / "sealed.csv").read_text(
+                encoding="utf-8").splitlines()
+            combined = []
+            for filename, label in (("001-site-north.csv", "site=North"),
+                                    ("002-site-south.csv", "site=South")):
+                lines = (sealed_dir / filename).read_text(
+                    encoding="utf-8").splitlines()
+                self.assertEqual(
+                    lines[0],
+                    "allocation_id,stratum,sequence_position,allocation")
+                rows = lines[1:]
+                self.assertEqual(len(rows), 40)
+                for row in rows:
+                    self.assertEqual(len(row.split(",")), 4)
+                    self.assertEqual(row.split(",")[1], label)
+                self.assertNotIn("block", "\n".join(lines))
+                self.assertEqual(
+                    rows,
+                    [r for r in sealed_lines[1:]
+                     if r.split(",")[1] == label])
+                combined.extend(rows)
+            self.assertEqual(combined, sealed_lines[1:])
+            self.assertIn("per_stratum_sealed/ (2 file(s))", proc.stdout)
+
+    def test_existing_outputs_match_the_committed_example(self):
+        example = ROOT / "examples" / "example-output"
+        with tempfile.TemporaryDirectory() as tmp:
+            out, _proc = self._generate_demo(tmp)
+            for rel in ("allocation.csv", "sealed.csv",
+                        "per_stratum/001-site-north.csv",
+                        "per_stratum/002-site-south.csv"):
+                self.assertEqual(
+                    (out / rel).read_text(encoding="utf-8"),
+                    (example / rel).read_text(encoding="utf-8"), rel)
+            audit = (out / "audit.log").read_text(encoding="utf-8")
+            self.assertNotIn("per_stratum_sealed", audit)
+            hashed = sorted(line.strip().split(": ")[0]
+                            for line in audit.splitlines()
+                            if line.startswith("  ") and ": " in line)
+            self.assertEqual(hashed, [
+                "allocation.csv", "methods.txt",
+                "per_stratum/001-site-north.csv",
+                "per_stratum/002-site-south.csv", "sealed.csv"])
+
+    def test_rerun_removes_stale_per_stratum_sealed_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            proc = run_cli(
+                "generate", "--arms", "A,B", "--ratio", "1:1",
+                "--blocks", "4", "--n-per-stratum", "8", "--seed", "x",
+                "--strata", "site=North,South", "--out-dir", str(out))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(
+                len(list((out / "per_stratum_sealed").glob("*.csv"))), 2)
+            proc = run_cli(
+                "generate", "--arms", "A,B", "--ratio", "1:1",
+                "--blocks", "4", "--n-per-stratum", "8", "--seed", "x",
+                "--out-dir", str(out))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            names = [p.name for p in
+                     (out / "per_stratum_sealed").glob("*.csv")]
+            self.assertEqual(names, ["001-overall.csv"])
+
+
 if __name__ == "__main__":
     unittest.main()

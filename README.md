@@ -48,7 +48,7 @@ generated 80 allocations in examples/example-output
   block sizes : 4, 6, 8 (drawn at random per block)
   strata      : 2 list(s) x 40 allocations
   seed        : SHA-256 88c7bd18e04fa9108979f5501644f557433abbb28a337fe72943e7967f34caf5 (the seed itself is not written anywhere)
-  outputs     : allocation.csv, sealed.csv, per_stratum/ (2 file(s)), audit.log, methods.txt
+  outputs     : allocation.csv, sealed.csv, per_stratum/ (2 file(s)), per_stratum_sealed/ (2 file(s)), audit.log, methods.txt
 ```
 
 (The example above pins `--generated-at 2026-01-01T00:00:00Z`, so its
@@ -204,7 +204,8 @@ blockrandom check
 | `allocation.csv` | The full list, for the statistician: id, stratum, sequence position, block number, block size drawn, position in block, whether the block is complete, allocation. |
 | `sealed.csv` | The sealed list, for enrolment: **only** id, stratum, sequence position and allocation — no block number, block size or position in a block, no seed and no seed hash, so the block structure cannot be inferred from it. |
 | `per_stratum/<stratum>.csv` | The full list split into one file per stratum, same columns as `allocation.csv`. |
-| `audit.log` | Tool and Python versions, generation timestamp, every design parameter, the number of strata and allocations, the seed's SHA-256 hash (never the seed), the SHA-256 of every other output file, and a note if any final block was truncated. |
+| `per_stratum_sealed/<stratum>.csv` | The sealed list split into one file per stratum, named like the `per_stratum/` files: the same four columns as `sealed.csv` (no block number, block size or position in a block), so a site can be enrolled from its own sealed file without seeing the block structure. The files together hold exactly the rows of `sealed.csv`, grouped by stratum. |
+| `audit.log` | Tool and Python versions, generation timestamp, every design parameter, the number of strata and allocations, the seed's SHA-256 hash (never the seed), the SHA-256 of every output file it lists (`allocation.csv`, `sealed.csv`, `methods.txt` and each `per_stratum/` file), and a note if any final block was truncated. |
 | `methods.txt` | A ready-to-paste methods paragraph describing exactly this design, in the style of Schulz & Grimes (Lancet, 2002) and Broglio's JAMA description of permuted blocks and stratification (2018). It also states a single-block-size design's predictability limitation when one applies. |
 
 ### Verify your install
