@@ -20,6 +20,8 @@ Outputs written to --out-dir:
   allocation.csv          full list (statistician's copy, with blocks)
   sealed.csv              sealed list: id, stratum, position, allocation
   per_stratum/<...>.csv   the full list split one file per stratum
+  per_stratum_sealed/<...>.csv
+                          sealed.csv split one file per stratum
   audit.log               parameters, seed hash, output hashes, versions
   methods.txt             a ready-to-paste methods paragraph
 """
@@ -149,6 +151,8 @@ def cmd_generate(args):
             f"--out-dir {args.out_dir} exists and is not a directory.")
     per_stratum_dir = out_dir / "per_stratum"
     per_stratum_dir.mkdir(parents=True, exist_ok=True)
+    per_stratum_sealed_dir = out_dir / "per_stratum_sealed"
+    per_stratum_sealed_dir.mkdir(parents=True, exist_ok=True)
 
     plan = core.generate_plan(seed, arms, ratio, block_sizes, n,
                               factors, strata_labels)
@@ -175,6 +179,13 @@ def cmd_generate(args):
         per_stratum_files[filename] = text
         file_hashes[f"per_stratum/{filename}"] = core.sha256_text(text)
 
+    per_stratum_sealed_files = {}
+    for index, (label, sealed_rows) in enumerate(
+            core.sealed_rows_per_stratum(plan), start=1):
+        filename = core.stratum_slug(index, label) + ".csv"
+        per_stratum_sealed_files[filename] = core.render_sealed_rows_csv(
+            sealed_rows)
+
     generated_at = args.generated_at or datetime.now(
         timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     audit_text = core.build_audit_log(
@@ -193,6 +204,11 @@ def cmd_generate(args):
             stale.unlink()
     for filename, text in per_stratum_files.items():
         (per_stratum_dir / filename).write_text(text, encoding="utf-8")
+    for stale in per_stratum_sealed_dir.glob("*.csv"):
+        if stale.name not in per_stratum_sealed_files:
+            stale.unlink()
+    for filename, text in per_stratum_sealed_files.items():
+        (per_stratum_sealed_dir / filename).write_text(text, encoding="utf-8")
     (out_dir / "methods.txt").write_text(methods_text, encoding="utf-8")
     (out_dir / "audit.log").write_text(audit_text, encoding="utf-8")
 
@@ -216,6 +232,7 @@ def cmd_generate(args):
               + ", ".join(truncated))
     print("  outputs     : allocation.csv, sealed.csv, "
           f"per_stratum/ ({len(per_stratum_files)} file(s)), "
+          f"per_stratum_sealed/ ({len(per_stratum_sealed_files)} file(s)), "
           "audit.log, methods.txt")
     return 0
 

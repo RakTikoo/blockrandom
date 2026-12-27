@@ -461,6 +461,20 @@ def sealed_row_dicts(plan):
     } for r in plan.rows]
 
 
+def sealed_rows_per_stratum(plan):
+    """The sealed rows grouped by stratum, in declared stratum order.
+
+    Built from the same sealed rows as sealed.csv, so the groups together
+    are exactly that file's rows, grouped by stratum and in the same
+    order within each stratum. No block details are added.
+    """
+    grouped = {}
+    for row in sealed_row_dicts(plan):
+        grouped.setdefault(row["stratum"], []).append(row)
+    return [(label, grouped.get(label, []))
+            for label in plan.strata_labels]
+
+
 def stratum_slug(index, label):
     slug = re.sub(r"[^A-Za-z0-9]+", "-", label).strip("-").lower()
     return f"{index:03d}-{slug}" if slug else f"{index:03d}"
@@ -477,15 +491,19 @@ def render_allocation_csv(plan):
     return buffer.getvalue()
 
 
-def render_sealed_csv(plan):
+def render_sealed_rows_csv(rows):
     import io
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=SEALED_HEADER,
                             lineterminator="\n")
     writer.writeheader()
-    for row in sealed_row_dicts(plan):
-        writer.writerow(row)
+    for row in rows:
+        writer.writerow({key: row[key] for key in SEALED_HEADER})
     return buffer.getvalue()
+
+
+def render_sealed_csv(plan):
+    return render_sealed_rows_csv(sealed_row_dicts(plan))
 
 
 def _ratio_text(ratio):

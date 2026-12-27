@@ -45,7 +45,8 @@ blockrandom generate --trial-name "Example trial" --arms Treatment,Control --rat
 
 Exit code `0` means the lists were generated. The summary restates the design and the seed's
 SHA-256. Outputs: `allocation.csv` (full list with block details), `sealed.csv` (enrolment copy: no
-block structure, no seed material), `per_stratum/`, `audit.log` (every parameter, output hashes,
+block structure, no seed material), `per_stratum/`, `per_stratum_sealed/` (the sealed list split one
+file per stratum, same sealed columns), `audit.log` (every parameter, output hashes,
 Python version) and `methods.txt`. A final block truncated to reach a stratum's length does not hold
 the ratio exactly — flagged `block_complete=false`, named in the audit log and mentioned in the
 methods paragraph, never hidden.
