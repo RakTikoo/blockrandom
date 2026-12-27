@@ -107,6 +107,20 @@ with a long, random seed that the trial statistician keeps. Only
 the seed's SHA-256 hash is written to the outputs.
 ```
 
+### Three-arm, unequal-ratio example
+
+The same command works for three arms and an unequal ratio. Using the same published demo seed and a pinned timestamp, this produces `examples/example-output-2to1/`:
+
+```console
+$ blockrandom generate --trial-name "Example trial 2:1" \
+      --arms A,B,C --ratio 2:1:1 --blocks 4,8 \
+      --n-per-stratum 24 --strata "site=North,South" \
+      --seed-file examples/seed.txt --out-dir examples/example-output-2to1 \
+      --generated-at 2026-01-01T00:00:00Z
+```
+
+Two facts from that output can be checked by hand: in `allocation.csv` every completed block holds the three arms in exactly the 2:1:1 ratio (a block of 4 holds 2 of arm A, 1 of arm B and 1 of arm C; a block of 8 holds 4 of arm A, 2 of arm B and 2 of arm C), and the sealed list (`sealed.csv`) carries no block structure — only the allocation identifier, stratum, sequence position and allocation.
+
 ## Install
 
 ```console
@@ -324,7 +338,7 @@ How, and the limits:
 $ python3 run_tests.py
 ```
 
-46 tests (stdlib `unittest`): exact balance in every completed block
+47 tests (stdlib `unittest`): exact balance in every completed block
 for equal, unequal and three-arm ratios across several seeds;
 byte-for-byte reproducibility through the CLI (including the audit log
 under a pinned timestamp, and seed-file ≡ seed-flag equivalence);

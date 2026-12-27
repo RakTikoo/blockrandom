@@ -16,6 +16,7 @@ Run:  python3 run_tests.py
 """
 
 import contextlib
+import csv
 import hashlib
 import io
 import os
@@ -104,6 +105,42 @@ class BalanceTests(unittest.TestCase):
         plan = make_plan(arms_text="X,Y,Z", ratio_text="2:1:1",
                          blocks_text="4,8", n=64)
         self.assert_blocks_balanced(plan)
+
+    def test_worked_example_2to1_per_block_ratio_counts(self):
+        # Regenerate the three-arm 2:1:1 worked example from the
+        # published demo seed and check the per-block counts in its
+        # allocation.csv: a block of 4 holds 2 A, 1 B, 1 C; a block of
+        # 8 holds 4 A, 2 B, 2 C.
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "example-output-2to1"
+            proc = run_cli(
+                "generate", "--trial-name", "Example trial 2:1",
+                "--arms", "A,B,C", "--ratio", "2:1:1",
+                "--blocks", "4,8", "--n-per-stratum", "24",
+                "--strata", "site=North,South",
+                "--seed-file", "examples/seed.txt", "--out-dir", str(out),
+                "--generated-at", "2026-01-01T00:00:00Z")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            with (out / "allocation.csv").open(newline="") as handle:
+                regenerated = list(csv.DictReader(handle))
+        example = ROOT / "examples" / "example-output-2to1" / "allocation.csv"
+        with example.open(newline="") as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual(regenerated, rows)
+        self.assertEqual(len(rows), 48)
+        blocks = defaultdict(list)
+        for row in rows:
+            blocks[(row["stratum"], row["block_number"])].append(row)
+        self.assertEqual(len(blocks), 8)
+        for key, block in blocks.items():
+            first = block[0]
+            size = int(first["block_size"])
+            self.assertEqual(first["block_complete"], "true", key)
+            self.assertEqual(len(block), size, key)
+            counts = Counter(row["allocation"] for row in block)
+            self.assertEqual(
+                counts, {"A": size // 2, "B": size // 4, "C": size // 4},
+                f"{key}: {counts} != 2:1:1 counts for size {size}")
 
     def test_truncated_final_block_is_flagged(self):
         # n=5 with a single block size of 4: block 1 complete, block 2

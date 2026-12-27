@@ -1,0 +1,23 @@
+blockrandom audit log
+tool_version: 0.1.1
+generated_at: 2026-01-01T00:00:00Z
+python_version: 3.12.16
+trial_name: Example trial 2:1
+arms: A, B, C
+ratio: 2:1:1
+block_sizes: 4, 8
+strata: site (North, South)
+stratum_count: 2
+n_per_stratum: 24
+total_allocations: 48
+seed_source: file
+seed_sha256: 88c7bd18e04fa9108979f5501644f557433abbb28a337fe72943e7967f34caf5
+seed_value_recorded: no (only the SHA-256 hash above)
+rng: random.Random (Mersenne Twister), per-stratum integer seed derived as SHA-256(seed || NUL || stratum label); all draws use Random.random() only
+outputs_sha256:
+  allocation.csv: deac711f4994e6999dd3e7eefa03b0497b7abf3a41f54946fc406e9d83ef77be
+  methods.txt: 6e908ac8a1067a45eb91ecee6e333bb683aba63d2c95fce5f39a5a330cc22e46
+  per_stratum/001-site-north.csv: 669a68dab7e86ad48b06f16f734b4ed99aa30764d93e9d1cae7daf395aa9280f
+  per_stratum/002-site-south.csv: 25dfbee83b946e6a881677cfe88e58679f36158c157f092093187afcb89a3485
+  sealed.csv: a1633a0d91e79865c7f6a4cf5542041ad3b7dbe59a6c57fd4dc82ba06a88934b
+truncated_final_blocks: none
