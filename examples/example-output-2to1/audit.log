@@ -1,7 +1,7 @@
 blockrandom audit log
 tool_version: 0.1.1
 generated_at: 2026-01-01T00:00:00Z
-python_version: 3.12.16
+python_version: 3.12.3
 trial_name: Example trial 2:1
 arms: A, B, C
 ratio: 2:1:1
