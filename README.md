@@ -339,7 +339,7 @@ How, and the limits:
 $ python3 run_tests.py
 ```
 
-47 tests (stdlib `unittest`): exact balance in every completed block
+50 tests (stdlib `unittest`): exact balance in every completed block
 for equal, unequal and three-arm ratios across several seeds;
 byte-for-byte reproducibility through the CLI (including the audit log
 under a pinned timestamp, and seed-file ≡ seed-flag equivalence);
