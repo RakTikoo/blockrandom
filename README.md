@@ -296,6 +296,52 @@ How, and the limits:
   32+ random characters) and treat the audit log as confidential for
   a real trial.
 
+### Reproduce this list
+
+Start with the shipped demo's [audit log](examples/example-output/audit.log).
+Read its `tool_version` and `python_version` first; use the recorded
+versions when available, and compare the regenerated files if using
+different versions. The other entries tell you what to pass to
+`generate`:
+
+| Audit log entry | Demo command argument |
+| --- | --- |
+| `trial_name: Example trial` | `--trial-name "Example trial"` |
+| `arms: Treatment, Control` | `--arms Treatment,Control` (keep the order) |
+| `ratio: 1:1` | `--ratio 1:1` |
+| `block_sizes: 4, 6, 8` | `--blocks 4,6,8` |
+| `strata: site (North, South)` | `--strata "site=North,South"` |
+| `n_per_stratum: 40` | `--n-per-stratum 40` (2 strata, 80 total) |
+| `seed_source: file` | `--seed-file examples/seed.txt` (the public demo seed only) |
+| `generated_at: 2026-01-01T00:00:00Z` | `--generated-at 2026-01-01T00:00:00Z` |
+
+The log contains only `seed_sha256`, not the seed. For a real trial, the
+original seed must come from the trial statistician's confidential
+records; do not use the demo seed. Keep real seeds out of shell history
+by using a seed file.
+
+From the repository root, with the tool installed, use a fresh output
+directory (not the shipped examples directory):
+
+```sh
+blockrandom generate --trial-name "Example trial" \
+    --arms Treatment,Control --ratio 1:1 --blocks 4,6,8 \
+    --n-per-stratum 40 --strata "site=North,South" \
+    --seed-file examples/seed.txt --out-dir reproduced-demo \
+    --generated-at 2026-01-01T00:00:00Z
+```
+
+Compare the new `allocation.csv` with the shipped file, byte for byte:
+
+```sh
+cmp examples/example-output/allocation.csv reproduced-demo/allocation.csv
+```
+
+No output and exit status 0 from `cmp` confirms an exact match. The
+`outputs_sha256` entry for `allocation.csv` in the log provides another
+way to check the same bytes. Pinning the timestamp alone does not make
+an audit log identical when tool or Python versions differ.
+
 ## Honest limits
 
 - **A list is not a trial design.** This tool does not judge whether
