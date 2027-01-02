@@ -121,6 +121,8 @@ $ blockrandom generate --trial-name "Example trial 2:1" \
 
 Two facts from that output can be checked by hand: in `allocation.csv` every completed block holds the three arms in exactly the 2:1:1 ratio (a block of 4 holds 2 of arm A, 1 of arm B and 1 of arm C; a block of 8 holds 4 of arm A, 2 of arm B and 2 of arm C), and the sealed list (`sealed.csv`) carries no block structure — only the allocation identifier, stratum, sequence position and allocation.
 
+**Web page:** https://raktikoo.github.io/tools/blockrandom/
+
 ## Install
 
 ```console
